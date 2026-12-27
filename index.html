@@ -42,6 +42,8 @@ td button{min-height:40px;padding:0 10px;font-size:14px;background:#fff;color:va
 details{border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 20px}
 summary{font-weight:700;cursor:pointer}
 details form{margin-top:16px}
+fieldset{border:0;padding:0;margin:0 0 16px}legend{padding:0;font-weight:500}
+.hij{display:grid;grid-template-columns:1fr 1.7fr 1.3fr;gap:8px;margin-bottom:6px}
 .check{display:flex;align-items:center;gap:10px}
 .check input{width:24px;height:24px;margin:0}
 .sign{display:none}
@@ -98,8 +100,11 @@ details form{margin-top:16px}
  <div id="panel" hidden>
   <details id="setBox" class="noprint"><summary>إعدادات الاجتماع</summary>
    <form id="set">
+    <fieldset><legend>تاريخ الاجتماع (هجري)</legend>
+     <div class="hij"><select id="hD" aria-label="اليوم"></select><select id="hM" aria-label="الشهر"></select><select id="hY" aria-label="السنة"></select></div>
+     <span class="note" id="sHijri"></span>
+    </fieldset>
     <div class="two">
-     <label>تاريخ الاجتماع<input id="sDate" type="date"><span class="note" id="sHijri"></span></label>
      <label>المكان<input id="sPlace"></label>
      <label>الفصل الدراسي<select id="sTerm"><option>الأول</option><option>الثاني</option></select></label>
      <label>الموجه الطلابي<input id="sCounselor"></label>
@@ -133,6 +138,27 @@ function hijri(iso) {
   new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
     .formatToParts(t).forEach(x => p[x.type] = x.value);
   return `${p.weekday} ${ar(p.day)} ${p.month} ${ar(p.year)}هـ`;
+}
+// يربط كل تاريخ هجري بالتاريخ الميلادي المقابل حسب تقويم أم القرى
+const days = {}, MONTHS = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
+const hf = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { timeZone: 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' });
+const hparts = t => { const p = {}; hf.formatToParts(t).forEach(x => p[x.type] = x.value); return [parseInt(p.year), +p.month, +p.day]; };
+const today = () => new Date(Date.now() + 108e5).toISOString().slice(0, 10);
+function buildDays() {
+  const base = Date.parse(today() + 'T12:00Z'), years = new Set();
+  for (let i = -400; i <= 800; i++) { const t = new Date(base + i * 864e5), h = hparts(t); days[h.join('-')] = t.toISOString().slice(0, 10); years.add(h[0]); }
+  const fill = (id, list) => $(id).replaceChildren(...list.map(([v, t]) => new Option(t, v)));
+  fill('hD', Array.from({ length: 30 }, (_, i) => [i + 1, ar(i + 1)]));
+  fill('hM', MONTHS.map((m, i) => [i + 1, m]));
+  fill('hY', [...years].map(y => [y, ar(y) + 'هـ']));
+}
+const picked = () => days[[$('hY').value, $('hM').value, $('hD').value].join('-')] || '';
+const preview = () => $('sHijri').textContent = picked() ? hijri(picked()) : 'هذا اليوم غير موجود في الشهر المختار';
+function pick(iso) {
+  const [y, m, d] = hparts(new Date(iso + 'T12:00Z'));
+  if (![...$('hY').options].some(o => +o.value === y)) $('hY').prepend(new Option(ar(y) + 'هـ', y));
+  days[[y, m, d].join('-')] = iso;
+  $('hY').value = y; $('hM').value = m; $('hD').value = d; preview();
 }
 async function call(body) {
   if (!API) throw new Error('الصفحة غير مربوطة بجدول الحفظ بعد');
@@ -186,9 +212,8 @@ $('again').onclick = () => { $('done').hidden = true; $('reg').hidden = false; }
 function show({ settings: s, rows }) {
   head(s);
   $('login').hidden = true; $('panel').hidden = false;
-  $('sDate').value = s.date; $('sPlace').value = s.place; $('sTerm').value = s.term;
+  pick(s.date || today()); $('sPlace').value = s.place; $('sTerm').value = s.term;
   $('sCounselor').value = s.counselor; $('sPrincipal').value = s.principal; $('sOpen').checked = s.open;
-  $('sHijri').textContent = s.date ? hijri(s.date) : '';
   $('pC').textContent = s.counselor || '....................'; $('pP').textContent = s.principal;
   if (!s.date) $('setBox').open = true;
   const inn = rows.filter(r => r.status === 'حاضر').length;
@@ -215,9 +240,11 @@ $('login').addEventListener('submit', async ev => {
 });
 $('set').addEventListener('submit', async ev => {
   ev.preventDefault();
-  if (await admin({ action: 'save', settings: { date: $('sDate').value, place: $('sPlace').value, term: $('sTerm').value, counselor: $('sCounselor').value, principal: $('sPrincipal').value, open: $('sOpen').checked } })) $('setBox').open = false;
+  if (!picked()) { preview(); $('hD').focus(); return; }
+  if (await admin({ action: 'save', settings: { date: picked(), place: $('sPlace').value, term: $('sTerm').value, counselor: $('sCounselor').value, principal: $('sPrincipal').value, open: $('sOpen').checked } })) $('setBox').open = false;
 });
-$('sDate').oninput = e => $('sHijri').textContent = e.target.value ? hijri(e.target.value) : '';
+buildDays();
+['hD', 'hM', 'hY'].forEach(i => $(i).onchange = preview);
 $('refresh').onclick = () => admin({ action: 'list' });
 $('print').onclick = () => window.print();
 $('out').onclick = () => { code = ''; $('rows').replaceChildren(); $('panel').hidden = true; $('login').hidden = false; location.hash = 'home'; };
