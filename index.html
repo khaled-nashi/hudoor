@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>حضور الجمعية العمومية</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
+<style>
+:root{--main:#12505b;--soft:#e8f1f2;--ink:#17262a;--mute:#54686d;--line:#cbd9db;--bad:#a3262a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif}
+header{background:var(--main);color:#fff;text-align:center;padding:28px 16px 32px}
+header p{margin:0}
+h1{font-size:30px;line-height:1.3;margin:8px 0 12px}
+h2{font-size:21px;margin:0 0 14px}
+main{max-width:640px;margin:auto;padding:24px 16px 48px}
+main.wide{max-width:1000px}
+label{display:block;font-weight:500;margin-bottom:16px}
+input,select{display:block;width:100%;height:50px;margin-top:6px;padding:0 12px;border:1px solid #8aa0a5;border-radius:8px;background:#fff;color:var(--ink);font:inherit;text-align:right}
+button{min-height:50px;padding:0 20px;border:0;border-radius:8px;background:var(--main);color:#fff;font:700 17px "IBM Plex Sans Arabic",Tahoma,sans-serif;cursor:pointer}
+button.alt{background:var(--soft);color:var(--main)}
+button:disabled{opacity:.55}
+:focus-visible{outline:3px solid #e39a2d;outline-offset:2px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 14px}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.acts button{flex:1 1 150px}
+.msg{margin:14px 0 0;font-weight:500;color:var(--bad)}
+.note{color:var(--mute);font-size:15px}
+.card{background:var(--soft);border-radius:12px;padding:24px 16px;text-align:center}
+a{color:var(--main)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;margin:0 0 18px}
+.stats div{background:var(--soft);border-radius:10px;padding:10px}
+.stats b{display:block;font-size:30px;line-height:1.3}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px;text-align:center}
+#admin table{min-width:720px}
+th,td{border:1px solid var(--line);padding:8px 6px}
+th{background:#eee}
+td button{min-height:40px;padding:0 10px;font-size:14px;background:#fff;color:var(--bad);border:1px solid var(--bad)}
+details{border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 20px}
+summary{font-weight:700;cursor:pointer}
+details form{margin-top:16px}
+.check{display:flex;align-items:center;gap:10px}
+.check input{width:24px;height:24px;margin:0}
+.sign{display:none}
+@media print{
+ @page{size:A4;margin:12mm}
+ body{font-size:13px}
+ header{background:#fff;color:#000;padding:0 0 12px}
+ h1{font-size:20px}
+ main.wide{padding:0;max-width:none}
+ .noprint{display:none!important}
+ .scroll{overflow:visible}
+ #admin table{min-width:0;font-size:12px}
+ .stats div{background:#fff;border:1px solid #bbb;padding:4px}
+ .stats b{font-size:17px}
+ th,td{border-color:#999;padding:6px 4px}
+ th{background:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ tr{break-inside:avoid}
+ .sign{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:28px;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+ <p>الإدارة العامة للتعليم بمنطقة حائل</p>
+ <p>المدرسة المحمدية الابتدائية</p>
+ <h1>بيان حضور الجمعية العمومية<br>لأولياء الأمور والمعلمين</h1>
+ <p id="when">جارٍ التحميل…</p>
+</header>
+
+<main id="public">
+ <p id="closed" class="card" hidden></p>
+ <form id="reg" hidden>
+  <label>اسم ولي الأمر الثلاثي<input id="name" autocomplete="name" maxlength="80"></label>
+  <div class="two">
+   <label>صلة القرابة<select id="rel"><option value="">اختر</option><option>أب</option><option>أم</option><option>أخ</option><option>أخت</option><option>جد</option><option>عم</option><option>خال</option><option>أخرى</option></select></label>
+   <label>صف الطالب<select id="grade"><option value="">اختر</option><option>الأول</option><option>الثاني</option><option>الثالث</option><option>الرابع</option><option>الخامس</option><option>السادس</option><option>أكثر من صف</option></select></label>
+  </div>
+  <label>اسم الطالب<input id="student" maxlength="120"></label>
+  <label>رقم الجوال<input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="٠٥xxxxxxxx" maxlength="20"></label>
+  <div class="acts"><button value="حاضر">تسجيل حضوري</button><button class="alt" value="معتذر">أعتذر عن الحضور</button></div>
+  <p class="msg" id="regMsg" role="alert"></p>
+  <p class="note">بياناتك تصل لإدارة المدرسة فقط، ولا تظهر لبقية أولياء الأمور.</p>
+ </form>
+ <div id="done" class="card" role="status" hidden><h2 id="doneTitle"></h2><p id="doneText"></p><button class="alt" id="again" type="button">تعديل أو تسجيل آخر</button></div>
+ <p style="text-align:center;margin-top:32px"><a href="#admin">دخول الإدارة</a></p>
+</main>
+
+<main id="admin" class="wide" hidden>
+ <form id="login" class="noprint" style="max-width:420px;margin:auto">
+  <label>رمز الإدارة<input id="code" type="password" autocomplete="off"></label>
+  <button>دخول</button> <a href="#home">رجوع للتسجيل</a>
+  <p class="msg" id="loginMsg" role="alert"></p>
+ </form>
+ <div id="panel" hidden>
+  <details id="setBox" class="noprint"><summary>إعدادات الاجتماع</summary>
+   <form id="set">
+    <div class="two">
+     <label>تاريخ الاجتماع<input id="sDate" type="date"><span class="note" id="sHijri"></span></label>
+     <label>المكان<input id="sPlace"></label>
+     <label>الفصل الدراسي<select id="sTerm"><option>الأول</option><option>الثاني</option></select></label>
+     <label>الموجه الطلابي<input id="sCounselor"></label>
+     <label>مدير المدرسة<input id="sPrincipal"></label>
+    </div>
+    <label class="check"><input id="sOpen" type="checkbox">التسجيل مفتوح لأولياء الأمور</label>
+    <button>حفظ الإعدادات</button>
+    <p class="note">تغيير التاريخ يبدأ بيانًا جديدًا، والبيان السابق يبقى محفوظًا في جدول Google.</p>
+   </form>
+  </details>
+  <p class="msg noprint" id="panMsg" role="alert"></p>
+  <div class="stats"><div>الحضور<b id="nIn"></b></div><div>المعتذرون<b id="nOut"></b></div><div>العدد الكلي<b id="nAll"></b></div></div>
+  <div class="acts noprint" style="margin-bottom:18px"><button id="refresh" type="button">تحديث</button><button id="print" class="alt" type="button">طباعة أو حفظ PDF</button><button id="out" class="alt" type="button">خروج</button></div>
+  <div class="scroll"><table><thead><tr><th>م</th><th>اسم ولي الأمر</th><th>صلة القرابة</th><th>اسم الطالب</th><th>الصف</th><th>رقم الجوال</th><th>الحالة</th><th class="noprint">حذف</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="sign"><div><b>الموجه الطلابي</b><p id="pC"></p><p>التوقيع: ....................</p></div><div><b>مدير المدرسة</b><p id="pP"></p><p>التوقيع: ....................</p></div></div>
+ </div>
+</main>
+
+<script>
+// ضع رابط تطبيق الويب من Google Apps Script بين علامتي التنصيص
+const API = "https://script.google.com/macros/s/AKfycbzUZXueOkpwER90-ROTgmQPfslNaEG4_k-XEwBCoPkYRfOY3-0eYzLmTyRQBxOsF2LwrA/exec";
+{
+const $ = id => document.getElementById(id);
+const ar = v => String(v).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const en = v => v.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776);
+let code = '';
+
+function hijri(iso) {
+  const [y, m, d] = iso.split('-').map(Number), t = new Date(Date.UTC(y, m - 1, d, 12));
+  const p = {};
+  new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    .formatToParts(t).forEach(x => p[x.type] = x.value);
+  return `${p.weekday} ${ar(p.day)} ${p.month} ${ar(p.year)}هـ`;
+}
+async function call(body) {
+  if (!API) throw new Error('الصفحة غير مربوطة بجدول الحفظ بعد');
+  let r;
+  try { r = await (await fetch(API, { method: 'POST', body: JSON.stringify(body) })).json(); }
+  catch { throw new Error('تعذّر الاتصال، تأكد من الإنترنت وحاول مرة ثانية'); }
+  if (!r.ok) throw new Error(r.error);
+  return r;
+}
+function head(s) {
+  $('when').textContent = s.date ? `${hijri(s.date)}، الفصل الدراسي ${s.term}، المكان: ${s.place}` : 'لم يُحدد موعد الاجتماع بعد';
+}
+async function load() {
+  try {
+    const { settings: s } = await call({ action: 'info' });
+    head(s);
+    const open = s.open && s.date;
+    $('reg').hidden = !open || !$('done').hidden;
+    $('closed').hidden = !!open;
+    $('closed').textContent = 'التسجيل مغلق حاليًا';
+  } catch (e) {
+    $('when').textContent = '';
+    $('reg').hidden = true; $('closed').hidden = false; $('closed').textContent = e.message;
+  }
+}
+function route() {
+  const a = location.hash === '#admin';
+  $('admin').hidden = !a; $('public').hidden = a;
+  if (!a) load();
+}
+
+$('reg').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const v = i => $(i).value.trim(), msg = $('regMsg');
+  const phone = en(v('phone')).replace(/\D/g, '').replace(/^(00)?9660?/, '0').replace(/^5/, '05');
+  const bad = v('name').split(/\s+/).length < 3 ? ['name', 'اكتب الاسم الثلاثي'] : !v('rel') ? ['rel', 'اختر صلة القرابة'] : !v('grade') ? ['grade', 'اختر صف الطالب']
+    : v('student').length < 2 ? ['student', 'اكتب اسم الطالب'] : !/^05\d{8}$/.test(phone) ? ['phone', 'رقم الجوال لازم يكون ١٠ أرقام ويبدأ بـ ٠٥'] : null;
+  if (bad) { msg.textContent = bad[1]; $(bad[0]).focus(); return; }
+  const status = ev.submitter?.value || 'حاضر', btns = $('reg').querySelectorAll('button');
+  msg.textContent = ''; btns.forEach(b => b.disabled = true);
+  try {
+    await call({ action: 'register', name: v('name'), rel: v('rel'), student: v('student'), grade: v('grade'), phone, status });
+    $('doneTitle').textContent = status === 'حاضر' ? 'تم تسجيل حضورك' : 'تم تسجيل اعتذارك';
+    $('doneText').textContent = v('name') + '، شكرًا لتعاونكم مع المدرسة.';
+    $('reg').hidden = true; $('done').hidden = false;
+  } catch (e) { msg.textContent = e.message; }
+  btns.forEach(b => b.disabled = false);
+});
+$('again').onclick = () => { $('done').hidden = true; $('reg').hidden = false; };
+
+function show({ settings: s, rows }) {
+  head(s);
+  $('login').hidden = true; $('panel').hidden = false;
+  $('sDate').value = s.date; $('sPlace').value = s.place; $('sTerm').value = s.term;
+  $('sCounselor').value = s.counselor; $('sPrincipal').value = s.principal; $('sOpen').checked = s.open;
+  $('sHijri').textContent = s.date ? hijri(s.date) : '';
+  $('pC').textContent = s.counselor || '....................'; $('pP').textContent = s.principal;
+  if (!s.date) $('setBox').open = true;
+  const inn = rows.filter(r => r.status === 'حاضر').length;
+  $('nIn').textContent = ar(inn); $('nOut').textContent = ar(rows.length - inn); $('nAll').textContent = ar(rows.length);
+  $('rows').replaceChildren(...rows.map((r, i) => {
+    const tr = document.createElement('tr');
+    [ar(i + 1), r.name, r.rel, r.student, r.grade, ar(r.phone), r.status].forEach(t => tr.insertCell().textContent = t);
+    const c = tr.insertCell(), b = document.createElement('button');
+    c.className = 'noprint'; b.type = 'button'; b.textContent = 'حذف';
+    b.onclick = () => { if (confirm('حذف تسجيل ' + r.name + '؟')) admin({ action: 'remove', id: r.id }); };
+    c.append(b);
+    return tr;
+  }));
+  if (!rows.length) { const c = $('rows').insertRow().insertCell(); c.colSpan = 8; c.textContent = 'لا توجد تسجيلات بعد'; }
+}
+async function admin(q, msg = $('panMsg')) {
+  msg.textContent = 'لحظة…';
+  try { show(await call({ ...q, code })); msg.textContent = ''; return true; }
+  catch (e) { msg.textContent = e.message; }
+}
+$('login').addEventListener('submit', async ev => {
+  ev.preventDefault(); code = $('code').value;
+  if (await admin({ action: 'list' }, $('loginMsg'))) $('code').value = '';
+});
+$('set').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  if (await admin({ action: 'save', settings: { date: $('sDate').value, place: $('sPlace').value, term: $('sTerm').value, counselor: $('sCounselor').value, principal: $('sPrincipal').value, open: $('sOpen').checked } })) $('setBox').open = false;
+});
+$('sDate').oninput = e => $('sHijri').textContent = e.target.value ? hijri(e.target.value) : '';
+$('refresh').onclick = () => admin({ action: 'list' });
+$('print').onclick = () => window.print();
+$('out').onclick = () => { code = ''; $('rows').replaceChildren(); $('panel').hidden = true; $('login').hidden = false; location.hash = 'home'; };
+addEventListener('hashchange', route);
+route();
+}
+</script>
+</body>
+</html>
