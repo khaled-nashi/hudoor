@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>حضور الجمعية العمومية</title>
+<title>بيان حضور</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
 <style>
 :root{--main:#12505b;--soft:#e8f1f2;--ink:#17262a;--mute:#54686d;--line:#cbd9db;--bad:#a3262a}
@@ -69,7 +69,7 @@ fieldset{border:0;padding:0;margin:0 0 16px}legend{padding:0;font-weight:500}
 <header>
  <p>الإدارة العامة للتعليم بمنطقة حائل</p>
  <p>المدرسة المحمدية الابتدائية</p>
- <h1>بيان حضور الجمعية العمومية<br>لأولياء الأمور والمعلمين</h1>
+ <h1>بيان حضور<br><span id="title"></span></h1>
  <p id="when">جارٍ التحميل…</p>
 </header>
 
@@ -100,13 +100,16 @@ fieldset{border:0;padding:0;margin:0 0 16px}legend{padding:0;font-weight:500}
  <div id="panel" hidden>
   <details id="setBox" class="noprint"><summary>إعدادات الاجتماع</summary>
    <form id="set">
+    <label>اسم الاجتماع<select id="sTitle"></select></label>
+    <label id="ownBox" hidden>اكتب اسم الاجتماع<input id="sOwn" maxlength="34"></label>
     <fieldset><legend>تاريخ الاجتماع (هجري)</legend>
      <div class="hij"><select id="hD" aria-label="اليوم"></select><select id="hM" aria-label="الشهر"></select><select id="hY" aria-label="السنة"></select></div>
      <span class="note" id="sHijri"></span>
     </fieldset>
     <div class="two">
-     <label>المكان<input id="sPlace"></label>
+     <label>طريقة الاجتماع<select id="sMode"></select></label>
      <label>الفصل الدراسي<select id="sTerm"><option>الأول</option><option>الثاني</option></select></label>
+     <label id="placeBox">المكان (اختياري)<input id="sPlace" maxlength="23" placeholder="مثل: مسرح المدرسة"></label>
      <label>الموجه الطلابي<input id="sCounselor"></label>
      <label>مدير المدرسة<input id="sPrincipal"></label>
     </div>
@@ -160,6 +163,22 @@ function pick(iso) {
   days[[y, m, d].join('-')] = iso;
   $('hY').value = y; $('hM').value = m; $('hD').value = d; preview();
 }
+// اسم الاجتماع يُحفظ مع المكان في خانة واحدة: رقم الاسم الجاهز أو الاسم المكتوب، ثم | ثم رقم الطريقة، ثم | ثم المكان
+const TITLES = ['الجمعية العمومية لأولياء الأمور والمعلمين', 'لقاء أولياء الأمور', 'لقاء أولياء الأمور والمعلمين', 'اللقاء التعريفي لأولياء الأمور', 'اللقاء التربوي لأولياء الأمور', 'مجلس أولياء الأمور'];
+const MODES = ['حضوري', 'عن بعد', 'حضوري وعن بعد'];
+function split(v) {
+  const p = v.split('|').map(x => x.trim());
+  if (p.length === 1) p.unshift('0');
+  if (p.length === 2) { const i = MODES.indexOf(p[1]); p.splice(1, 1, i < 0 ? '0' : String(i), i < 0 ? p[1] : ''); }
+  const [k, mode, loc] = p, m = MODES[mode] ? mode : '0';
+  return { key: TITLES[k] ? k : 'own', title: TITLES[k] || k, mode: m, loc, place: MODES[m] + (loc && m !== '1' ? ' في ' + loc : '') };
+}
+$('sMode').replaceChildren(...MODES.map((t, i) => new Option(t, i)));
+const modeUi = () => $('placeBox').hidden = $('sMode').value === '1';
+$('sMode').onchange = modeUi;
+$('sTitle').replaceChildren(...TITLES.map((t, i) => new Option(t, i)), new Option('اسم آخر…', 'own'));
+const own = () => $('ownBox').hidden = $('sTitle').value !== 'own';
+$('sTitle').onchange = () => { own(); if (!$('ownBox').hidden) $('sOwn').focus(); };
 async function call(body) {
   if (!API) throw new Error('الصفحة غير مربوطة بجدول الحفظ بعد');
   let r;
@@ -169,7 +188,9 @@ async function call(body) {
   return r;
 }
 function head(s) {
-  $('when').textContent = s.date ? `${hijri(s.date)}، الفصل الدراسي ${s.term}، المكان: ${s.place}` : 'لم يُحدد موعد الاجتماع بعد';
+  const m = split(s.place);
+  $('title').textContent = m.title; document.title = 'بيان حضور ' + m.title;
+  $('when').textContent = s.date ? `${hijri(s.date)}، الفصل الدراسي ${s.term}، ${m.mode === '2' && m.loc ? 'عن بعد وحضوري في ' + m.loc : m.place}` : 'لم يُحدد موعد الاجتماع بعد';
 }
 async function load() {
   try {
@@ -212,7 +233,9 @@ $('again').onclick = () => { $('done').hidden = true; $('reg').hidden = false; }
 function show({ settings: s, rows }) {
   head(s);
   $('login').hidden = true; $('panel').hidden = false;
-  pick(s.date || today()); $('sPlace').value = s.place; $('sTerm').value = s.term;
+  pick(s.date || today()); const m = split(s.place);
+  $('sTitle').value = m.key; $('sOwn').value = m.key === 'own' ? m.title : ''; own();
+  $('sMode').value = m.mode; $('sPlace').value = m.loc; modeUi(); $('sTerm').value = s.term;
   $('sCounselor').value = s.counselor; $('sPrincipal').value = s.principal; $('sOpen').checked = s.open;
   $('pC').textContent = s.counselor || '....................'; $('pP').textContent = s.principal;
   if (!s.date) $('setBox').open = true;
@@ -240,8 +263,10 @@ $('login').addEventListener('submit', async ev => {
 });
 $('set').addEventListener('submit', async ev => {
   ev.preventDefault();
+  const name = $('sTitle').value === 'own' ? $('sOwn').value.replace(/\|/g, ' ').trim() : $('sTitle').value;
+  if ($('sTitle').value === 'own' && name.length < 3) { $('sOwn').focus(); $('panMsg').textContent = 'اكتب اسم الاجتماع'; return; }
   if (!picked()) { preview(); $('hD').focus(); return; }
-  if (await admin({ action: 'save', settings: { date: picked(), place: $('sPlace').value, term: $('sTerm').value, counselor: $('sCounselor').value, principal: $('sPrincipal').value, open: $('sOpen').checked } })) $('setBox').open = false;
+  if (await admin({ action: 'save', settings: { date: picked(), place: [name, $('sMode').value, $('sMode').value === '1' ? '' : $('sPlace').value.replace(/\|/g, ' ').trim()].join('|'), term: $('sTerm').value, counselor: $('sCounselor').value, principal: $('sPrincipal').value, open: $('sOpen').checked } })) $('setBox').open = false;
 });
 buildDays();
 ['hD', 'hM', 'hY'].forEach(i => $(i).onchange = preview);
